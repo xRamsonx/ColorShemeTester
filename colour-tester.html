@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colour scheme tester</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;background:#f0efe9;min-height:100vh;}
+a{color:inherit;}
+header{background:#fff;border-bottom:1px solid #e2e1d8;padding:14px 24px;display:flex;align-items:baseline;gap:14px;}
+header h1{font-size:17px;font-weight:500;}
+header p{font-size:13px;color:#888;}
+main{max-width:920px;margin:0 auto;padding:24px 20px;}
+section{background:#fff;border-radius:12px;padding:22px 24px;margin-bottom:18px;border:1px solid #e2e1d8;}
+.sec-title{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:#999;margin-bottom:16px;}
+/* Modes */
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px;align-items:center;}
+.modes span{font-size:13px;color:#888;margin-right:2px;}
+.mbtn{border:1px solid #d0cfc7;border-radius:8px;padding:5px 14px;font-size:13px;cursor:pointer;background:transparent;color:#555;transition:all .12s;}
+.mbtn.on{background:#1a1a1a;color:#fff;border-color:transparent;}
+/* Swatches */
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px;}
+.swatch{border-radius:10px;overflow:hidden;border:1px solid #e2e1d8;cursor:pointer;position:relative;transition:transform .1s,box-shadow .1s;}
+.swatch:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.08);}
+.sw-block{height:60px;}
+.sw-info{padding:8px 10px;background:#fff;}
+.sw-name{font-size:12px;font-weight:500;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sw-hex{font-size:11px;font-family:monospace;color:#999;margin-top:2px;}
+.sw-ls{font-size:11px;color:#bbb;margin-top:1px;}
+.sw-del{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.45);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:14px;cursor:pointer;display:none;align-items:center;justify-content:center;line-height:1;padding:0;}
+.swatch:hover .sw-del{display:flex;}
+.add-swatch{border:1.5px dashed #ccc;border-radius:10px;min-height:108px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#bbb;font-size:13px;transition:all .12s;}
+.add-swatch:hover{border-color:#999;color:#666;}
+/* Colormaps */
+.cm-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.cm-item{}
+.cm-head{font-size:13px;font-weight:500;color:#1a1a1a;margin-bottom:8px;}
+.cm-canvas{width:100%;height:26px;border-radius:6px;border:1px solid #e2e1d8;display:block;}
+.cm-lp{width:100%;height:42px;display:block;}
+.cm-foot{font-size:11px;color:#bbb;margin-top:3px;}
+.cm-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px;color:#777;}
+.cm-controls select{font-size:12px;border:1px solid #d0cfc7;border-radius:5px;padding:3px 6px;background:#fff;color:#333;cursor:pointer;}
+.cm-anchors{display:flex;gap:5px;align-items:center;margin-top:7px;}
+.anch{width:22px;height:22px;border-radius:4px;border:1px solid rgba(0,0,0,.15);cursor:pointer;transition:transform .1s;}
+.anch:hover{transform:scale(1.15);}
+.anch-hint{font-size:11px;color:#bbb;margin-left:3px;}
+/* Discrimination */
+.disc-strip{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid #e2e1d8;margin-bottom:6px;}
+/* Contrast pairs */
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px;}
+.cp-card{border:1px solid #e2e1d8;border-radius:8px;padding:10px 12px;}
+.cp-names{font-size:11px;font-weight:500;color:#444;margin-bottom:5px;}
+.cp-bar{height:7px;border-radius:3px;overflow:hidden;display:flex;margin-bottom:5px;}
+.cp-dl{font-size:11px;}
+.cp-ok{color:#2a7a2a;}.cp-warn{color:#9a6000;}.cp-fail{color:#c0392b;}
+/* Export */
+.tab-row{display:flex;gap:0;border-bottom:1px solid #e2e1d8;margin-bottom:14px;}
+.tab{padding:7px 14px;font-size:13px;cursor:pointer;color:#999;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .12s;}
+.tab.on{color:#1a1a1a;border-bottom-color:#1a1a1a;}
+.copy-btn{border:1px solid #d0cfc7;border-radius:7px;padding:5px 13px;font-size:12px;cursor:pointer;background:#fff;color:#555;margin-bottom:10px;transition:background .12s;}
+.copy-btn:hover{background:#f0efe9;}
+pre{font-family:menlo,monospace;font-size:11.5px;line-height:1.65;background:#f0efe9;border-radius:8px;padding:14px 16px;overflow-x:auto;color:#1a1a1a;border:1px solid #e2e1d8;}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.38);display:none;align-items:center;justify-content:center;z-index:50;}
+.modal-bg.open{display:flex;}
+.modal{background:#fff;border-radius:14px;padding:24px;width:290px;border:1px solid #e2e1d8;box-shadow:0 8px 30px rgba(0,0,0,.12);}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:18px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:#888;margin-bottom:4px;}
+.field input[type=text]{width:100%;border:1px solid #d0cfc7;border-radius:7px;padding:7px 10px;font-size:13px;outline:none;}
+.field input[type=text]:focus{border-color:#888;}
+.field input[type=color]{width:100%;height:42px;border:1px solid #d0cfc7;border-radius:7px;cursor:pointer;padding:2px;}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
+.btn-primary{background:#1a1a1a;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:13px;cursor:pointer;}
+.btn-cancel{background:transparent;color:#555;border:1px solid #d0cfc7;border-radius:7px;padding:8px 18px;font-size:13px;cursor:pointer;}
+.badge-warn{display:inline-block;background:#fff7e0;color:#9a6000;border:1px solid #f0d070;border-radius:5px;font-size:11px;padding:2px 8px;margin-left:6px;}
+footer{text-align:center;padding:24px;font-size:12px;color:#bbb;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Colour scheme tester</h1>
+  <p>CVD · grayscale · colourmap builder</p>
+</header>
+<main>
+
+<div class="modes">
+  <span>Vision:</span>
+  <button class="mbtn on" id="bn" onclick="setMode('normal')">Normal</button>
+  <button class="mbtn" id="bg" onclick="setMode('gray')">Grayscale</button>
+  <button class="mbtn" id="bd" onclick="setMode('deutan')">Deuteranopia</button>
+  <button class="mbtn" id="bp" onclick="setMode('protan')">Protanopia</button>
+</div>
+
+<section>
+  <p class="sec-title">Palette <span id="pal-warn" class="badge-warn" style="display:none"></span></p>
+  <div class="sw-grid" id="sw-grid"></div>
+</section>
+
+<section>
+  <p class="sec-title">Colormaps</p>
+  <div class="cm-pair" id="cm-pair"></div>
+</section>
+
+<section>
+  <p class="sec-title">Discrimination test</p>
+  <div class="disc-strip" id="disc"></div>
+  <p style="font-size:11px;color:#bbb;margin-top:5px;">All palette colours + 5 samples from each colormap</p>
+  <p class="sec-title" style="margin-top:18px;">Grayscale conflict check <span style="font-size:11px;font-weight:400;color:#bbb;text-transform:none;letter-spacing:0;">(pairs sorted worst-first)</span></p>
+  <div class="cp-grid" id="cp-grid"></div>
+</section>
+
+<section>
+  <p class="sec-title">Export</p>
+  <div class="tab-row">
+    <div class="tab on" onclick="showTab('css')">CSS variables</div>
+    <div class="tab" onclick="showTab('python')">Python / matplotlib</div>
+  </div>
+  <button class="copy-btn" onclick="copyCode()">Copy</button>
+  <pre id="exp-pre"></pre>
+</section>
+
+</main>
+<footer>Colours persist in your browser via localStorage · <a href="javascript:resetAll()">reset to defaults</a></footer>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="m-title">Add colour</h3>
+    <div class="field"><label>Name</label><input type="text" id="m-name" placeholder="e.g. BCC (β)"></div>
+    <div class="field"><label>Hex colour</label><input type="color" id="m-col" value="#888888"></div>
+    <div class="btn-row">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== COLOUR MATH =====
+function sL(c){c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);}
+function lS(c){c=Math.max(0,Math.min(1,c));return Math.round((c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055)*255);}
+function h2r(h){const n=parseInt(h.replace('#',''),16);return[n>>16&255,n>>8&255,n&255];}
+function r2h(r,g,b){return'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+function r2lab(r,g,b){
+  let rl=sL(r),gl=sL(g),bl=sL(b);
+  let x=rl*.4124564+gl*.3575761+bl*.1804375,y=rl*.2126729+gl*.7151522+bl*.0721750,z=rl*.0193339+gl*.1191920+bl*.9503041;
+  x/=.95047;z/=1.08883;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const fx=f(x),fy=f(y),fz=f(z);
+  return[116*fy-16,500*(fx-fy),200*(fy-fz)];
+}
+function lab2r(L,a,b){
+  const fy=(L+16)/116,fx=a/500+fy,fz=fy-b/200;
+  const fi=t=>t>.206897?t*t*t:(t-16/116)/7.787;
+  const x=fi(fx)*.95047,y=fi(fy),z=fi(fz)*1.08883;
+  return[lS(x*3.2404542-y*1.5371385-z*.4985314),lS(-x*.9692660+y*1.8760108+z*.0415560),lS(x*.0556434-y*.2040259+z*1.0572252)];
+}
+function lab2lch(L,a,b){return[L,Math.sqrt(a*a+b*b),(Math.atan2(b,a)*180/Math.PI+360)%360];}
+function lch2lab(L,C,H){const h=H*Math.PI/180;return[L,C*Math.cos(h),C*Math.sin(h)];}
+function lchLerp(lc1,lc2,t,dir){
+  const[L1,C1,H1]=lc1,[L2,C2,H2]=lc2;
+  let dH=H2-H1;
+  if(dir==='ccw'){if(dH>0)dH-=360;}
+  else if(dir==='cw'){if(dH<0)dH+=360;}
+  else{if(dH>180)dH-=360;else if(dH<-180)dH+=360;}
+  return[L1+(L2-L1)*t,C1+(C2-C1)*t,((H1+dH*t)%360+360)%360];
+}
+
+const DM=[[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.01182,.04294,.968881]];
+const PM=[[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]];
+function cvd(r,g,b,m){
+  const rl=sL(r),gl=sL(g),bl=sL(b);
+  return[lS(m[0][0]*rl+m[0][1]*gl+m[0][2]*bl),lS(m[1][0]*rl+m[1][1]*gl+m[1][2]*bl),lS(m[2][0]*rl+m[2][1]*gl+m[2][2]*bl)];
+}
+function gray(r,g,b){const y=lS(.2126*sL(r)+.7152*sL(g)+.0722*sL(b));return[y,y,y];}
+function lstar(r,g,b){return r2lab(r,g,b)[0];}
+
+let vmode='normal';
+function sim(r,g,b){
+  if(vmode==='gray')return gray(r,g,b);
+  if(vmode==='deutan')return cvd(r,g,b,DM);
+  if(vmode==='protan')return cvd(r,g,b,PM);
+  return[r,g,b];
+}
+function simH(hex){return r2h(...sim(...h2r(hex)));}
+
+function cmStops(anchors,n,space,hdir){
+  if(space==='lch'){
+    const lchs=anchors.map(h=>{const[r,g,b]=h2r(h);return lab2lch(...r2lab(r,g,b));});
+    return Array.from({length:n},(_,i)=>{
+      const t=i/(n-1),seg=Math.min(Math.floor(t*(lchs.length-1)),lchs.length-2),u=t*(lchs.length-1)-seg;
+      return lab2r(...lch2lab(...lchLerp(lchs[seg],lchs[seg+1],u,hdir||'short')));
+    });
+  }
+  const labs=anchors.map(h=>{const[r,g,b]=h2r(h);return r2lab(r,g,b);});
+  return Array.from({length:n},(_,i)=>{
+    const t=i/(n-1),seg=Math.min(Math.floor(t*(labs.length-1)),labs.length-2),u=t*(labs.length-1)-seg;
+    return lab2r(labs[seg][0]*(1-u)+labs[seg+1][0]*u,labs[seg][1]*(1-u)+labs[seg+1][1]*u,labs[seg][2]*(1-u)+labs[seg+1][2]*u);
+  });
+}
+
+// ===== STATE =====
+const DEF_PAL=[
+  {id:1,name:'BCC (β)',hex:'#94BD78'},
+  {id:2,name:'α″',hex:'#33658C'},
+  {id:3,name:'HCP (α)',hex:'#F19D4A'},
+  {id:4,name:'Twin boundary',hex:'#C44D58'},
+  {id:5,name:'Accent',hex:'#8B6FBF'},
+  {id:6,name:'Neutral',hex:'#8C8C8C'},
+];
+const DEF_CMS=[
+  {id:'cm0',name:'HCP → α″',anchors:['#F19D4A','#33658C'],space:'lch',hdir:'ccw'},
+  {id:'cm1',name:'Twin spacing density',anchors:['#F5EEFF','#9B6FD0','#2D1054'],space:'lch',hdir:'short'},
+];
+let pal,cms,nid=20,editId=null,activeTab='css';
+
+function load(){
+  try{pal=JSON.parse(localStorage.getItem('cs-pal'))||DEF_PAL.map(p=>({...p}));}catch(e){pal=DEF_PAL.map(p=>({...p}));}
+  try{cms=JSON.parse(localStorage.getItem('cs-cms'))||DEF_CMS.map(c=>({...c,anchors:[...c.anchors]}));}catch(e){cms=DEF_CMS.map(c=>({...c,anchors:[...c.anchors]}));}
+  nid=Math.max(nid,...pal.map(p=>p.id))+1;
+}
+function save(){localStorage.setItem('cs-pal',JSON.stringify(pal));localStorage.setItem('cs-cms',JSON.stringify(cms));}
+function resetAll(){if(confirm('Reset to defaults?')){localStorage.removeItem('cs-pal');localStorage.removeItem('cs-cms');load();render();}}
+
+// ===== RENDER =====
+function setMode(m){
+  vmode=m;
+  ['bn','bg','bd','bp'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById({normal:'bn',gray:'bg',deutan:'bd',protan:'bp'}[m]).classList.add('on');
+  render();
+}
+
+function render(){
+  renderPal();renderCms();renderDisc();renderContrast();renderExport();
+}
+
+function renderPal(){
+  const g=document.getElementById('sw-grid');
+  g.innerHTML=pal.map(p=>{
+    const[r,gb,b]=sim(...h2r(p.hex));
+    const Ls=lstar(r,gb,b).toFixed(0);
+    return`<div class="swatch" onclick="openEdit(${p.id})">
+      <div class="sw-block" style="background:${r2h(r,gb,b)};"></div>
+      <div class="sw-info">
+        <div class="sw-name">${esc(p.name)}</div>
+        <div class="sw-hex">${p.hex}</div>
+        <div class="sw-ls">L* ${Ls}</div>
+      </div>
+      <button class="sw-del" onclick="event.stopPropagation();delPal(${p.id})" aria-label="remove">×</button>
+    </div>`;
+  }).join('')+'<div class="add-swatch" onclick="openAdd()">+ add colour</div>';
+  // grayscale warning
+  const conflicts=grayConflicts();
+  const w=document.getElementById('pal-warn');
+  if(conflicts.length){w.textContent=conflicts[0];w.style.display='inline-block';}
+  else{w.style.display='none';}
+}
+
+function grayConflicts(){
+  const msgs=[];
+  for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++){
+    const L1=lstar(...gray(...h2r(pal[i].hex))),L2=lstar(...gray(...h2r(pal[j].hex)));
+    if(Math.abs(L1-L2)<8)msgs.push(`${pal[i].name} ≈ ${pal[j].name} in greyscale`);
+  }
+  return msgs;
+}
+
+function getCmStops(cm,n){return cmStops(cm.anchors,n,cm.space,cm.hdir);}
+
+function renderCms(){
+  const pair=document.getElementById('cm-pair');
+  pair.innerHTML=cms.map(cm=>`
+    <div>
+      <div class="cm-head">${esc(cm.name)}</div>
+      <canvas id="${cm.id}" class="cm-canvas" width="400" height="26"></canvas>
+      <canvas id="${cm.id}-lp" class="cm-lp" width="400" height="42"></canvas>
+      <div class="cm-controls">
+        <span>Interpolation:</span>
+        <select aria-label="interpolation" onchange="setCmProp('${cm.id}','space',this.value)">
+          <option value="lch" ${cm.space==='lch'?'selected':''}>LCH</option>
+          <option value="lab" ${cm.space==='lab'?'selected':''}>LAB</option>
+        </select>
+        ${cm.space==='lch'?`<span style="margin-left:6px;">Hue arc:</span>
+        <select aria-label="hue arc" onchange="setCmProp('${cm.id}','hdir',this.value)">
+          <option value="short" ${(cm.hdir||'short')==='short'?'selected':''}>shortest</option>
+          <option value="ccw" ${cm.hdir==='ccw'?'selected':''}>warm (CCW)</option>
+          <option value="cw" ${cm.hdir==='cw'?'selected':''}>cool (CW)</option>
+        </select>`:''}
+      </div>
+      <div class="cm-anchors">
+        ${cm.anchors.map((h,i)=>`<div class="anch" style="background:${h};" title="anchor ${i+1}: ${h}" onclick="editAnch('${cm.id}',${i})"></div>`).join('')}
+        <span class="anch-hint">click anchor to edit</span>
+      </div>
+    </div>
+  `).join('');
+  cms.forEach(cm=>drawCm(cm));
+}
+
+function drawCm(cm){
+  const n=300,stops=getCmStops(cm,n);
+  const cv=document.getElementById(cm.id);
+  if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const img=ctx.createImageData(W,H);
+  for(let x=0;x<W;x++){
+    const[r,g,b]=stops[Math.round(x/(W-1)*(n-1))];
+    const[sr,sg,sb]=sim(r,g,b);
+    for(let y=0;y<H;y++){const i=(y*W+x)*4;img.data[i]=sr;img.data[i+1]=sg;img.data[i+2]=sb;img.data[i+3]=255;}
+  }
+  ctx.putImageData(img,0,0);
+  const lv=document.getElementById(cm.id+'-lp');
+  if(!lv)return;
+  const lx=lv.getContext('2d'),LW=lv.width,LH=lv.height;
+  lx.clearRect(0,0,LW,LH);
+  lx.strokeStyle='rgba(60,60,60,.35)';lx.lineWidth=1.5;lx.beginPath();
+  for(let x=0;x<LW;x++){
+    const[r,g,b]=stops[Math.round(x/(LW-1)*(n-1))];
+    const[sr,sg,sb]=sim(r,g,b);
+    const Ls=lstar(sr,sg,sb);
+    const yp=LH-4-(Ls/100)*(LH-10);
+    x===0?lx.moveTo(x,yp):lx.lineTo(x,yp);
+  }
+  lx.stroke();
+  lx.fillStyle='rgba(60,60,60,.3)';lx.font='9px monospace';
+  lx.fillText('L*100',2,10);lx.fillText('0',2,LH-2);
+}
+
+function renderDisc(){
+  const strip=document.getElementById('disc');
+  const phHex=pal.map(p=>p.hex);
+  const s1=getCmStops(cms[0],200).filter((_,i,a)=>i%49===0||i===a.length-1).map(([r,g,b])=>r2h(r,g,b));
+  const s2=getCmStops(cms[1],200).filter((_,i,a)=>i%49===0||i===a.length-1).map(([r,g,b])=>r2h(r,g,b));
+  const all=[...phHex,...s1,...s2];
+  strip.innerHTML=all.map(c=>`<div style="flex:1;background:${simH(c)};"></div>`).join('');
+}
+
+function renderContrast(){
+  const g=document.getElementById('cp-grid');
+  if(pal.length<2){g.innerHTML='<p style="font-size:12px;color:#bbb;">Add at least 2 colours.</p>';return;}
+  const pairs=[];
+  for(let i=0;i<pal.length;i++)for(let j=i+1;j<pal.length;j++){
+    const[r1,g1,b1]=h2r(pal[i].hex),[r2,g2,b2]=h2r(pal[j].hex);
+    const L1=lstar(...gray(r1,g1,b1)),L2=lstar(...gray(r2,g2,b2));
+    pairs.push({a:pal[i],b:pal[j],dL:Math.abs(L1-L2),c1:r2h(...gray(r1,g1,b1)),c2:r2h(...gray(r2,g2,b2))});
+  }
+  pairs.sort((a,b)=>a.dL-b.dL);
+  g.innerHTML=pairs.slice(0,8).map(p=>{
+    const cls=p.dL<8?'cp-fail':p.dL<15?'cp-warn':'cp-ok';
+    const msg=p.dL<8?'conflict':p.dL<15?'marginal':'ok';
+    return`<div class="cp-card">
+      <div class="cp-names">${esc(p.a.name)} vs ${esc(p.b.name)}</div>
+      <div class="cp-bar"><div style="flex:1;background:${p.c1};"></div><div style="flex:1;background:${p.c2};"></div></div>
+      <div class="cp-dl ${cls}">ΔL* ${p.dL.toFixed(0)} — ${msg}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderExport(){
+  let out='';
+  if(activeTab==='css'){
+    const lines=pal.map(p=>{
+      const key=p.name.toLowerCase().replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
+      return`  --color-${key}: ${p.hex};`;
+    });
+    out=`:root {\n${lines.join('\n')}\n}`;
+  } else {
+    const lines=['import matplotlib.colors as mcolors','import matplotlib as mpl',''];
+    lines.push('PHASE = {');
+    pal.forEach(p=>{
+      const k=p.name.toLowerCase().replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+      lines.push(`    '${k}': '${p.hex}',  # ${p.name}`);
+    });
+    lines.push('}','');
+    cms.forEach(cm=>{
+      const k=cm.name.toLowerCase().replace(/[^\w]+/g,'_');
+      const stops=getCmStops(cm,200).filter((_,i,a)=>i%49===0||i===a.length-1).map(([r,g,b])=>`'${r2h(r,g,b)}'`);
+      lines.push(`_${k}_stops = [${stops.join(', ')}]`);
+      lines.push(`cmap_${k} = mcolors.LinearSegmentedColormap.from_list('${k}', _${k}_stops)`);
+      lines.push(`mpl.colormaps.register(cmap_${k}, force=True)`,'');
+    });
+    out=lines.join('\n');
+  }
+  document.getElementById('exp-pre').textContent=out;
+}
+
+// ===== MODAL =====
+function openAdd(){editId=null;document.getElementById('m-title').textContent='Add colour';document.getElementById('m-name').value='';document.getElementById('m-col').value='#888888';document.getElementById('modal').classList.add('open');}
+function openEdit(id){
+  editId=id;
+  const p=pal.find(x=>x.id===id);
+  document.getElementById('m-title').textContent='Edit colour';
+  document.getElementById('m-name').value=p.name;
+  document.getElementById('m-col').value=p.hex;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function saveModal(){
+  const name=document.getElementById('m-name').value.trim()||'Colour';
+  const hex=document.getElementById('m-col').value;
+  if(editId!==null){const p=pal.find(x=>x.id===editId);if(p){p.name=name;p.hex=hex;}}
+  else{pal.push({id:nid++,name,hex});}
+  closeModal();save();render();
+}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+
+// ===== COLORMAP CONTROLS =====
+function setCmProp(id,prop,val){const cm=cms.find(c=>c.id===id);if(cm){cm[prop]=val;save();renderCms();renderDisc();renderExport();}}
+function editAnch(cmId,idx){
+  const cm=cms.find(c=>c.id===cmId);if(!cm)return;
+  const val=prompt(`Anchor ${idx+1} (current: ${cm.anchors[idx]}) — enter new hex:`,cm.anchors[idx]);
+  if(!val)return;
+  const trimmed=val.trim();
+  if(/^#[0-9a-fA-F]{6}$/.test(trimmed)){cm.anchors[idx]=trimmed;save();renderCms();renderDisc();renderExport();}
+  else alert('Please enter a valid 6-digit hex colour, e.g. #F19D4A');
+}
+
+// ===== PALETTE ACTIONS =====
+function delPal(id){if(confirm('Remove this colour?')){pal=pal.filter(p=>p.id!==id);save();render();}}
+
+// ===== TABS / EXPORT =====
+function showTab(t){
+  activeTab=t;
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',['css','python'][i]===t));
+  renderExport();
+}
+function copyCode(){
+  navigator.clipboard.writeText(document.getElementById('exp-pre').textContent).then(()=>{
+    const b=document.querySelector('.copy-btn');b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500);
+  });
+}
+
+// ===== UTIL =====
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ===== INIT =====
+load();render();
+</script>
+</body>
+</html>
