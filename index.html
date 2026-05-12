@@ -71,6 +71,10 @@ pre{font-family:menlo,monospace;font-size:11.5px;line-height:1.65;background:#f0
 .field input[type=text]{width:100%;border:1px solid #d0cfc7;border-radius:7px;padding:7px 10px;font-size:13px;outline:none;}
 .field input[type=text]:focus{border-color:#888;}
 .field input[type=color]{width:100%;height:42px;border:1px solid #d0cfc7;border-radius:7px;cursor:pointer;padding:2px;}
+.copy-field{display:flex;gap:6px;align-items:center;}
+.copy-field input{flex:1;min-width:0;}
+.copy-field button,.cm-download{border:1px solid #d0cfc7;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;background:#fff;color:#555;transition:background .12s;}
+.copy-field button:hover,.cm-download:hover{background:#f0efe9;}
 .btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
 .btn-primary{background:#1a1a1a;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:13px;cursor:pointer;}
 .btn-cancel{background:transparent;color:#555;border:1px solid #d0cfc7;border-radius:7px;padding:8px 18px;font-size:13px;cursor:pointer;}
@@ -129,7 +133,9 @@ footer{text-align:center;padding:24px;font-size:12px;color:#bbb;}
   <div class="modal">
     <h3 id="m-title">Add colour</h3>
     <div class="field"><label>Name</label><input type="text" id="m-name" placeholder="e.g. BCC (β)"></div>
-    <div class="field"><label>Hex colour</label><input type="color" id="m-col" value="#888888"></div>
+    <div class="field"><label>Colour picker</label><input type="color" id="m-col" value="#888888" oninput="syncColourFields(this.value)"></div>
+    <div class="field"><label>HEX</label><div class="copy-field"><input type="text" id="m-hex" value="#888888" oninput="syncHexInput(this.value)"><button type="button" onclick="copyField('m-hex', this)">Copy</button></div></div>
+    <div class="field"><label>RGB</label><div class="copy-field"><input type="text" id="m-rgb" value="rgb(136, 136, 136)" readonly><button type="button" onclick="copyField('m-rgb', this)">Copy</button></div></div>
     <div class="btn-row">
       <button class="btn-cancel" onclick="closeModal()">Cancel</button>
       <button class="btn-primary" onclick="saveModal()">Save</button>
@@ -203,16 +209,16 @@ function cmStops(anchors,n,space,hdir){
 
 // ===== STATE =====
 const DEF_PAL=[
-  {id:1,name:'BCC (β)',hex:'#94BD78'},
-  {id:2,name:'α″',hex:'#33658C'},
-  {id:3,name:'HCP (α)',hex:'#F19D4A'},
-  {id:4,name:'Twin boundary',hex:'#C44D58'},
-  {id:5,name:'Accent',hex:'#8B6FBF'},
-  {id:6,name:'Neutral',hex:'#8C8C8C'},
+  {id:1,name:'Colour 1',hex:'#94BD78'},
+  {id:2,name:'Colour 2',hex:'#33658C'},
+  {id:3,name:'Colour 3',hex:'#F19D4A'},
+  {id:4,name:'Colour 4',hex:'#C44D58'},
+  {id:5,name:'Colour 5',hex:'#8B6FBF'},
+  {id:6,name:'Colour 6',hex:'#8C8C8C'},
 ];
 const DEF_CMS=[
-  {id:'cm0',name:'HCP → α″',anchors:['#F19D4A','#33658C'],space:'lch',hdir:'ccw'},
-  {id:'cm1',name:'Twin spacing density',anchors:['#F5EEFF','#9B6FD0','#2D1054'],space:'lch',hdir:'short'},
+  {id:'cm0',name:'Colormap 1',anchors:['#F19D4A','#33658C'],space:'lch',hdir:'ccw'},
+  {id:'cm1',name:'Colormap 2',anchors:['#F5EEFF','#9B6FD0','#2D1054'],space:'lch',hdir:'short'},
 ];
 let pal,cms,nid=20,editId=null,activeTab='css';
 
@@ -273,10 +279,11 @@ function renderCms(){
   const pair=document.getElementById('cm-pair');
   pair.innerHTML=cms.map(cm=>`
     <div>
-      <div class="cm-head">${esc(cm.name)}</div>
+      <div class="cm-head"><span onclick="editCmName('${cm.id}')" title="Click to rename" style="cursor:pointer;">${esc(cm.name)}</span></div>
       <canvas id="${cm.id}" class="cm-canvas" width="400" height="26"></canvas>
       <canvas id="${cm.id}-lp" class="cm-lp" width="400" height="42"></canvas>
       <div class="cm-controls">
+        <button class="cm-download" onclick="downloadCmPng('${cm.id}')">Download PNG</button>
         <span>Interpolation:</span>
         <select aria-label="interpolation" onchange="setCmProp('${cm.id}','space',this.value)">
           <option value="lch" ${cm.space==='lch'?'selected':''}>LCH</option>
@@ -386,24 +393,78 @@ function renderExport(){
 }
 
 // ===== MODAL =====
-function openAdd(){editId=null;document.getElementById('m-title').textContent='Add colour';document.getElementById('m-name').value='';document.getElementById('m-col').value='#888888';document.getElementById('modal').classList.add('open');}
+function openAdd(){editId=null;document.getElementById('m-title').textContent='Add colour';document.getElementById('m-name').value='';setModalColour('#888888');document.getElementById('modal').classList.add('open');}
 function openEdit(id){
   editId=id;
   const p=pal.find(x=>x.id===id);
   document.getElementById('m-title').textContent='Edit colour';
   document.getElementById('m-name').value=p.name;
-  document.getElementById('m-col').value=p.hex;
+  setModalColour(p.hex);
   document.getElementById('modal').classList.add('open');
 }
 function closeModal(){document.getElementById('modal').classList.remove('open');}
 function saveModal(){
   const name=document.getElementById('m-name').value.trim()||'Colour';
-  const hex=document.getElementById('m-col').value;
+  const hex=normaliseHex(document.getElementById('m-hex').value)||document.getElementById('m-col').value;
   if(editId!==null){const p=pal.find(x=>x.id===editId);if(p){p.name=name;p.hex=hex;}}
   else{pal.push({id:nid++,name,hex});}
   closeModal();save();render();
 }
 document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+
+
+function normaliseHex(v){
+  const m=(v||'').trim().match(/^#?([0-9a-fA-F]{6})$/);
+  return m ? '#'+m[1].toUpperCase() : null;
+}
+function hexToRgbText(hex){
+  const [r,g,b]=h2r(hex);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+function setModalColour(hex){
+  hex=normaliseHex(hex)||'#888888';
+  document.getElementById('m-col').value=hex;
+  document.getElementById('m-hex').value=hex;
+  document.getElementById('m-rgb').value=hexToRgbText(hex);
+}
+function syncColourFields(hex){setModalColour(hex);}
+function syncHexInput(value){
+  const hex=normaliseHex(value);
+  if(hex){
+    document.getElementById('m-col').value=hex;
+    document.getElementById('m-rgb').value=hexToRgbText(hex);
+  }
+}
+function copyField(id,btn){
+  const val=document.getElementById(id).value;
+  navigator.clipboard.writeText(val).then(()=>{
+    const old=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=old,1000);
+  });
+}
+function editCmName(id){
+  const cm=cms.find(c=>c.id===id);if(!cm)return;
+  const val=prompt('Colormap name:',cm.name);
+  if(val===null)return;
+  const name=val.trim();
+  if(name){cm.name=name;save();renderCms();renderExport();}
+}
+function downloadCmPng(id){
+  const cm=cms.find(c=>c.id===id);if(!cm)return;
+  const W=1200,H=160,n=1200,stops=getCmStops(cm,n);
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const img=ctx.createImageData(W,H);
+  for(let x=0;x<W;x++){
+    const [r,g,b]=stops[Math.round(x/(W-1)*(n-1))];
+    for(let y=0;y<H;y++){const i=(y*W+x)*4;img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;}
+  }
+  ctx.putImageData(img,0,0);
+  const a=document.createElement('a');
+  const safe=(cm.name||'colormap').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'colormap';
+  a.href=canvas.toDataURL('image/png');
+  a.download=safe+'.png';
+  document.body.appendChild(a);a.click();a.remove();
+}
 
 // ===== COLORMAP CONTROLS =====
 function setCmProp(id,prop,val){const cm=cms.find(c=>c.id===id);if(cm){cm[prop]=val;save();renderCms();renderDisc();renderExport();}}
